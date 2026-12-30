@@ -1,4 +1,4 @@
-#virtualPN – Privacy. Security. Freedom.
+# virtualPN – Privacy. Security. Freedom.
 
 virtualPN is an independently developed Virtual Private Network (VPN) project created with the goal of exploring modern internet privacy, secure connectivity and accessible VPN technology.
 
