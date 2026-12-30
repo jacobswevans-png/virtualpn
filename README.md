@@ -1,47 +1,53 @@
-# virtualPN – Privacy. Security. Freedom.
+# virtualPN
 
-virtualPN is an independently developed Virtual Private Network (VPN) project created with the goal of exploring modern internet privacy, secure connectivity and accessible VPN technology.
+virtualPN provisions a self-hosted WireGuard VPN on a Debian or Ubuntu server and provides scripts to add, revoke, and inspect clients.
 
-Designed around simplicity, reliability and security, virtualPN aims to provide a straightforward approach to private internet connectivity while continuing to develop and improve its technology.
+## Requirements
 
-🌐 Our Vision
+- A Debian or Ubuntu Linux VPS with a public IPv4 address or DNS name.
+- Root access, `systemd`, and an outbound IPv4 route.
+- Permission to open a UDP port in the VPS provider's firewall/security group.
+- An administrator workstation with SSH access to the server.
 
-The internet should be accessible without unnecessary compromises to personal privacy. virtualPN is built around the idea that users should have greater control over their online connectivity and understand how their internet traffic is protected.
+The setup script installs WireGuard and iptables, enables IPv4 forwarding, configures NAT, and starts the `wg-quick@wg0` service. If UFW is active, it adds the required UDP and forwarding rules. It does not configure other firewall products.
 
-Our vision is to develop a VPN platform that combines a straightforward user experience with modern networking technology.
+## Install the server
 
-🔒 Core Objectives
+Copy this repository to the server, then run:
 
-* Online Privacy: Prioritising privacy-conscious development and responsible handling of user data.
-* Secure Connectivity: Exploring encrypted connections and modern VPN protocols.
-* Reliable Performance: Working towards stable connections and efficient networking.
-* Simplicity: Keeping the experience accessible and easy to understand.
-* Continuous Development: Improving functionality, fixing issues and introducing new features.
-* Transparency: Making development and project progress accessible through GitHub.
+```sh
+sudo ./setup.sh vpn.example.com
+```
 
-🚀 Development
+You can optionally pass the listen port and DNS resolver:
 
-virtualPN is an ongoing independent development project. This repository serves as the central location for its source code, development documentation, updates and future improvements.
+```sh
+sudo ./setup.sh vpn.example.com 51820 1.1.1.1
+```
 
-Development priorities include:
+The script defaults to UDP port `51820` and resolver `1.1.1.1`. Allow the selected UDP port in your provider's firewall. The server uses the fixed tunnel subnet `10.66.0.0/24`. If that conflicts with networks your clients need to reach, change the subnet constants in `setup.sh` and `add-client.sh` to the same unused private range before installing the server.
 
-* VPN connection functionality.
-* Secure networking and encryption.
-* Connection management.
-* Performance and reliability improvements.
-* User-friendly configuration.
-* Future platform compatibility.
+## Manage clients
 
-🛠️ Open Development
+Run these commands on the server:
 
-This GitHub repository allows the project to be developed, maintained and improved over time. Contributions, suggestions and constructive feedback are welcome, subject to the project’s contribution guidelines.
+```sh
+sudo ./add-client.sh laptop
+sudo ./status.sh
+sudo ./remove-client.sh laptop
+```
 
-🎯 The Future of virtualPN
+Each client receives a unique address and its own WireGuard key pair. The generated client profile is stored at `/etc/wireguard/clients/NAME.conf` and includes its private key. Transfer it only over a trusted, encrypted channel, store it securely on the device, and never commit or share it publicly. Revoking a client removes its peer from the running interface and saved configuration.
 
-The long-term ambition is to establish virtualPN as a recognisable independent VPN project, continually expanding its capabilities while maintaining its core focus on privacy, security and simplicity.
+Import the profile into the WireGuard app for the device. Client profiles route all IPv4 traffic through the VPN. This project currently does not tunnel IPv6; IPv6 traffic may bypass the VPN, so disable IPv6 on a client or use an IPv6-capable VPN before relying on it for IPv6 privacy.
 
-⸻
+## Server files and troubleshooting
 
-virtualPN – Your connection. Your privacy. Your control.
+- `/etc/wireguard/wg0.conf` — server configuration (root-only).
+- `/etc/wireguard/server.key` — server private key (root-only).
+- `/etc/wireguard/clients/` — client profiles and public keys (root-only).
+- `/etc/virtualpn.conf` — endpoint and client DNS settings (root-only).
 
-An independent project built for a more private internet.
+Check `sudo ./status.sh` and `sudo journalctl -u wg-quick@wg0` if the tunnel does not start. Verify the provider firewall permits the configured UDP port and that the server has outbound IPv4 connectivity.
+
+This project configures a VPN endpoint you control; it does not provide VPN hosting, accounts, a client GUI, or anonymity guarantees.
